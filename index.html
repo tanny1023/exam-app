@@ -7283,6 +7283,11 @@ function viewNumStory() {
 
 </script>
 <script>
+/* 考前衝刺 100 題：依各章題數比例分配，章內挑「題庫裡相似題重複出現最多」的題目（同一組相似題只挑一題）。rep＝相似題數 */
+window.SPRINT={"nos": [7, 19, 80, 61, 92, 74, 63, 209, 213, 212, 220, 176, 327, 305, 367, 514, 488, 426, 487, 503, 534, 389, 662, 684, 693, 702, 723, 610, 736, 773, 755, 746, 768, 795, 806, 877, 1060, 1114, 1034, 1006, 977, 1082, 1093, 995, 985, 1230, 1211, 1242, 1302, 1169, 1180, 1189, 1200, 1431, 1565, 1440, 1447, 1510, 1427, 1520, 1766, 1600, 1854, 1654, 1613, 1806, 1837, 1620, 1648, 1649, 1696, 1987, 1932, 1935, 1862, 2046, 1974, 2007, 1881, 2073, 2202, 2216, 2236, 2069, 2070, 2072, 2376, 2354, 2415, 2256, 2355, 2401, 2324, 2560, 2543, 2566, 2527, 2435, 2581, 2442], "rep": {"7": 0, "19": 4, "80": 25, "61": 7, "92": 7, "74": 5, "63": 4, "209": 30, "213": 17, "212": 15, "220": 6, "176": 3, "327": 15, "305": 6, "367": 14, "514": 18, "488": 4, "426": 3, "487": 3, "503": 3, "534": 3, "389": 2, "662": 3, "684": 3, "693": 3, "702": 2, "723": 2, "610": 1, "736": 16, "773": 8, "755": 3, "746": 2, "768": 2, "795": 2, "806": 2, "877": 2, "1060": 20, "1114": 10, "1034": 7, "1006": 6, "977": 4, "1082": 3, "1093": 3, "995": 3, "985": 2, "1230": 16, "1211": 3, "1242": 3, "1302": 3, "1169": 2, "1180": 2, "1189": 2, "1200": 2, "1431": 18, "1565": 8, "1440": 6, "1447": 6, "1510": 5, "1427": 4, "1520": 4, "1766": 23, "1600": 6, "1854": 4, "1654": 3, "1613": 2, "1806": 2, "1837": 2, "1620": 2, "1648": 2, "1649": 2, "1696": 2, "1987": 7, "1932": 5, "1935": 5, "1862": 4, "2046": 4, "1974": 3, "2007": 3, "1881": 2, "2073": 2, "2202": 2, "2216": 1, "2236": 1, "2069": 1, "2070": 1, "2072": 1, "2376": 13, "2354": 4, "2415": 2, "2256": 2, "2355": 2, "2401": 2, "2324": 1, "2560": 11, "2543": 8, "2566": 6, "2527": 5, "2435": 4, "2581": 4, "2442": 3}, "quota": {"單元一： 政府採購全生命週期概論": 1, "單元一：第一章 公共工程施工品質管理制度理念與導入": 1, "單元一：第二章 公共工程管理相關法規概要": 5, "單元一：第三章 公共工程履約管理": 5, "單元一：第四章 永續公共工程": 2, "單元一：第五章 工程倫理": 1, "單元二：第一章 監造計畫與品質計畫指導": 7, "單元二：第二章 統計分析方法與應用": 6, "單元二：第三章 品質分析方法與應用": 8, "單元二：第四章 工程進料檢驗與管制": 9, "單元二：第五章 施工管制與檢驗": 8, "單元二：第六章 基礎與開挖": 7, "單元二：第七章 鋼筋、模板、混凝土施工": 11, "單元二：第八章 鋼結構施工及檢驗基準": 8, "單元二：第九章 建築物機水電施工及檢驗基準": 7, "單元二：第十章 瀝青混凝土路面施工及檢驗基準": 7, "單元二：第十一章 工程品質稽核": 7}};
+
+</script>
+<script>
 'use strict';
 
 /* ============================================================
@@ -8356,6 +8361,32 @@ function suggestBlock() {
         h('button', { class: 'btn', type: 'button', onclick: () => startSession(batch, 'exam', 'review') }, '直接測驗')) : null));
 }
 
+/* ---- 考前衝刺 100 題（題目清單在 sprint.js，只適用原本的題庫） ---- */
+function sprintIds() {
+  if (typeof ACTIVE !== 'undefined' && ACTIVE !== MAIN_ID) return [];
+  const byNo = {}; S.bank.questions.forEach(q => { if (q.no != null) byNo[q.no] = q.id; });
+  return ((window.SPRINT && SPRINT.nos) || []).map(n => byNo[n]).filter(Boolean);
+}
+function sprintCard() {
+  const ids = sprintIds();
+  if (!ids.length) return null;
+  const stats = store.get(K('stats'), {}), wrong = getWrong();
+  // 還沒熟＝沒答對過，或目前在錯題本裡
+  const weak = ids.filter(id => !stats[id] || !stats[id].r || wrong.has(id));
+  const units = {}; ids.forEach(id => { const u = Q[id].unit.replace(/^單元[一二]：\s*/, ''); units[u] = (units[u] || 0) + 1; });
+  const det = h('details', { style: 'margin-top:8px' }, h('summary', { class: 'sub', style: 'cursor:pointer' }, '各章題數'),
+    h('div', { class: 'sub', style: 'line-height:1.8;margin-top:4px' }, Object.entries(units).map(([u, n]) => `${u}：${n} 題`).join('\n')));
+  det.lastChild.style.whiteSpace = 'pre-line';
+  return h('div', { class: 'card' },
+    h('h2', { style: 'margin:0' }, `🏁 考前衝刺 ${ids.length} 題`),
+    h('div', { class: 'sub', style: 'margin-top:4px' }, `依各章題數比例分配，挑題庫裡同類題一再出現的題目。已熟 ${ids.length - weak.length} 題、還沒熟 ${weak.length} 題。`),
+    det,
+    h('div', { class: 'row', style: 'margin-top:10px;flex-wrap:wrap' },
+      h('button', { class: 'btn pri grow', type: 'button', onclick: () => startSession(shuffle(ids.slice()), 'exam', 'sprint') }, `測驗 ${ids.length} 題`),
+      h('button', { class: 'btn grow', type: 'button', onclick: () => { S.study = { ids, label: '考前衝刺' }; go('study'); } }, '先預習'),
+      weak.length && weak.length < ids.length ? h('button', { class: 'btn grow', type: 'button', onclick: () => startSession(shuffle(weak), 'exam', 'sprint') }, `只做還沒熟的 ${weak.length} 題`) : null));
+}
+
 function reviewCard() {
   const st = S.settings;
   const pick = (key, opts, fmt) => {
@@ -8504,6 +8535,7 @@ function viewHome() {
     installCard(),
     taskCard(),
     timePlanCard(),
+    sprintCard(),
     numStoryCard(),
     novelCard(),
     reviewCard(),
@@ -9025,7 +9057,7 @@ function viewResult() {
       h('button', { class: r.from === 'set' ? 'btn grow' : 'btn pri grow', type: 'button', disabled: bad.length === 0, onclick: () => startSession(shuffle(bad.map(x => x.q.id)), r.mode, 'wrong') }, `重做答錯的（${bad.length}）`),
       h('button', { class: 'btn grow', type: 'button', onclick: () => go('home') }, '回首頁')),
     novelResultBtn(),
-    r.from === 'mock' ? unitBreakdown(items) : null,
+    r.from === 'mock' || r.from === 'sprint' ? unitBreakdown(items) : null,
     h('div', { class: 'card' },
       h('div', { class: 'row between', style: 'margin-bottom:6px' }, h('h2', { style: 'margin:0' }, '題目檢討'), toggle),
       HAS_TTS && bad.length ? h('div', { class: 'row', style: 'margin-bottom:8px' },
