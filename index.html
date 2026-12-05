@@ -8876,6 +8876,32 @@ function explainSpeech(q, key, perm) {
   return out;
 }
 
+// 考試對答案時的記憶法：可以直接編輯（跟預習卡片共用同一份「我的版本」）
+function mnemoEditBox(q) {
+  const box = h('div', {});
+  let editing = false;
+  const paint = () => {
+    const mn = mnemoOf(q), mine = !!(myMnemo(q) && myMnemo(q).text != null);
+    if (editing) {
+      const ta = h('textarea', { class: 'mn-edit', rows: 4, placeholder: '寫下你自己的記憶法，念給我聽時會念這一段' }, mn);
+      box.replaceChildren(ta,
+        h('div', { class: 'hint' }, '儲存空白內容，就會還原成預設的記憶法。'),
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'btn pri small grow', type: 'button', onclick: () => { saveMine(q, ta.value); editing = false; paint(); toast('記憶法已儲存'); } }, '儲存'),
+          h('button', { class: 'btn small', type: 'button', onclick: () => { editing = false; paint(); } }, '取消'),
+          mine ? h('button', { class: 'btn small', type: 'button', onclick: () => { saveMine(q, ''); editing = false; paint(); } }, '還原預設') : null));
+      setTimeout(() => ta.focus(), 0);
+    } else {
+      box.replaceChildren(
+        mn ? h('div', { class: 'mn big' }, '💡 記憶法：', mn, mine ? h('span', { class: 'mine' }, '（我的版本）') : null) : null,
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'btn small', type: 'button', onclick: () => { stopSpeak(); editing = true; paint(); } }, mn ? '✏ 編輯記憶法' : '✏ 新增記憶法')));
+    }
+  };
+  paint();
+  return box;
+}
+
 // 答錯的題目：醒目地列出正確答案＋記憶法
 function wrongBlock(q, replay, perm) {
   const T = TYPES[q.type], mn = mnemoOf(q), note = answerLines(q);
@@ -8883,7 +8909,7 @@ function wrongBlock(q, replay, perm) {
     h('div', { class: 'wb-title' }, '✘ 答錯了，請記住正確答案'),
     h('div', { class: 'wb-ans' }, shownAnswer(q, perm)),
     note.length ? h('div', { class: 'mn2' }, note.map(l => h('div', {}, l))) : null,
-    mn ? h('div', { class: 'mn big' }, '💡 記憶法：', mn) : null,
+    mnemoEditBox(q),
     q.explain ? h('div', { class: 'sub', style: 'margin-top:6px;white-space:pre-wrap' }, q.explain) : null,
     HAS_TTS && replay ? h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', onclick: replay }, '🔊 再念一次') : null);
 }
@@ -8902,7 +8928,7 @@ function rightBlock(q, replay, perm) {
     h('div', { class: 'wb-title' }, '✔ 答對了'),
     h('div', { class: 'wb-ans' }, shownAnswer(q, perm)),
     note.length ? h('div', { class: 'mn2' }, note.map(l => h('div', {}, l))) : null,
-    mn ? h('div', { class: 'mn big' }, '💡 記憶法：', mn) : null,
+    mnemoEditBox(q),
     q.explain ? h('div', { class: 'sub', style: 'margin-top:6px;white-space:pre-wrap' }, q.explain) : null,
     HAS_TTS && replay && mn ? h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', onclick: replay }, '🔊 念記憶法') : null);
 }
